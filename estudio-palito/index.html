@@ -1,0 +1,290 @@
+<meta charset="utf-8">
+<title>Estúdio Palito</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Do roteiro ao vídeo de bonequinho palito: prompts em português, sincronização automática com a narração e exportação em MP4, tudo no navegador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday creative tool, friendly and exact
+   IDEA a storyboard whiteboard on an editing desk: marker ink on white, highlighter yellow
+   PICTURE the live 16:9 monitor with a filmstrip and waveform timeline under it
+   COLOUR white ground, marker-black ink, highlighter yellow, red marker for export; at night a chalkboard
+   TYPE Gochi Hand for titles and storyboard text + Figtree for the interface
+   LAYOUT laptop: monitor and timeline sticky on the left, workflow tabs on the right; phone: title, monitor, timeline, tabs */
+:root{color-scheme:light;--bg:#ffffff;--ink:#161615;--muted:#5d5c57;--line:#1d1d1b;--rule:#dedbd1;--soft:#f5f3ec;--yellow:#ffd43b;--onyellow:#1b1600;--red:#df3829;--blue:#2457e6;--green:#1f8a4c;--atual:#fff6d8;--sobre:#fff0ba}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#17201b;--ink:#eef0e9;--muted:#aeb6ad;--line:#dfe4da;--rule:#34413a;--soft:#1f2a24;--yellow:#f1cb47;--red:#ff6f5e;--blue:#8fb0ff;--green:#71d39a;--atual:#434224;--sobre:#635c2a}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#17201b;--ink:#eef0e9;--muted:#aeb6ad;--line:#dfe4da;--rule:#34413a;--soft:#1f2a24;--yellow:#f1cb47;--red:#ff6f5e;--blue:#8fb0ff;--green:#71d39a;--atual:#434224;--sobre:#635c2a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+h1,h2,h3{font-family:"Gochi Hand","Comic Sans MS",cursive;font-weight:400;letter-spacing:-.01em;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--blue)}
+.topo{padding-block:22px 14px}
+.topo .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+.marca{display:flex;align-items:center;gap:14px}
+.marca svg{flex:none;width:52px;height:52px}
+.marca h1{font-size:clamp(36px,5vw,50px)}
+.marca p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.resumo{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);border-radius:999px;padding:3px 11px;font-size:14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip.marca-texto{background:var(--yellow);color:var(--onyellow)}
+.mesa{padding-block:6px 40px}
+.mesa .wrap{display:grid;gap:24px}
+@media(min-width:980px){.mesa .wrap{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);align-items:start}}
+@media(min-width:980px) and (min-height:760px){.monitor-col{position:sticky;top:12px}}
+.monitor{background:#121212;border-radius:16px;padding:10px;box-shadow:0 0 0 2px var(--line)}
+.monitor canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:7px;background:#000}
+.fala{display:flex;gap:10px;align-items:baseline;color:#e8e8e2;padding:9px 4px 2px;font-size:15px;min-height:2.6em}
+.fala b{flex:none;font-weight:700;color:#ffd43b;font-variant-numeric:tabular-nums}
+.fala span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.transporte{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 10px}
+.relogio{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;white-space:nowrap}
+.transporte .espaco{flex:1}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 14px;border:2px solid var(--line);border-radius:11px;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;line-height:1.1;cursor:pointer;text-decoration:none;transition:transform .08s,box-shadow .08s}
+.bt:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--line)}
+.bt:active{transform:none;box-shadow:none}
+.bt:focus-visible,.aba-bt:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.bt:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.bt.primario{background:var(--yellow);color:var(--onyellow)}
+.bt.vermelho{background:var(--red);color:#fff}
+.bt.redondo{width:48px;height:48px;padding:0;border-radius:50%}
+.bt.icone{width:44px;padding:0}
+.bt svg{width:20px;height:20px;flex:none}
+.lt{border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.lt-rolagem{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.lt-trilho{position:relative;height:136px}
+.lt-trilho canvas{position:sticky;left:0;top:0;display:block;height:136px;touch-action:pan-x;cursor:pointer}
+.dica{color:var(--muted);font-size:14px;margin:8px 2px 0}
+.abas{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.aba-bt{flex:none;background:none;border:0;border-radius:10px 10px 0 0;padding:10px 12px 8px;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer;min-height:44px;position:relative}
+.aba-bt[aria-selected=true]{color:var(--ink)}
+.aba-bt[aria-selected=true]::after{content:"";position:absolute;left:8px;right:8px;bottom:-2px;height:7px;background:var(--yellow);border-radius:4px 4px 0 0}
+.aba h2{font-size:30px;margin-bottom:6px}
+.aba>p,.grupo>p{margin:0 0 12px;color:var(--muted)}
+.grupo{border:2px solid var(--rule);border-radius:14px;padding:14px;margin-bottom:16px;background:var(--soft)}
+.grupo h3{font-size:24px;margin-bottom:6px}
+label,.rotulo{display:block;font-weight:600;font-size:15px;margin:0 0 6px}
+input[type=text],select,textarea{width:100%;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px;line-height:1.45}
+select{min-height:44px;padding-block:8px}
+textarea{resize:vertical}
+#roteiro{min-height:280px}
+.linha{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:10px 0}
+.linha>input[type=text]{flex:1 1 220px;width:auto}
+.linha>label{margin:0}
+.linha>select{width:auto}
+input[type=range]{flex:1 1 100px;accent-color:var(--ink);min-height:32px}
+output{font-weight:700;font-variant-numeric:tabular-nums;min-width:3.6em}
+.nota{font-size:14px;color:var(--muted);margin:6px 0 0}
+.status{font-size:14px;margin:8px 0 0;min-height:1.4em}
+.grupo .status:empty{min-height:0;margin:0}
+.status.erro{color:var(--red)}
+.status.ok{color:var(--green)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 2px}
+.chips button{border:2px solid var(--line);border-radius:999px;background:var(--bg);padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;text-align:left;min-height:36px}
+.chips button:hover{background:var(--yellow);color:var(--onyellow)}
+body:not(.com-claude) .claude-only,body.com-claude .sem-claude{display:none}
+.soltar{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;cursor:pointer;background:var(--bg);font-weight:600;margin:0}
+.soltar small{font-weight:400;color:var(--muted);font-size:14px}
+.soltar.sobre{background:var(--sobre)}
+.soltar input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.conjuntos{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.conjuntos:empty{display:none}
+.conjuntos .bt{min-height:38px;padding:6px 11px;font-size:14px}
+.cenas{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cena{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;padding:10px;border:2px solid var(--rule);border-radius:13px;background:var(--bg)}
+.cena.atual{border-color:var(--line);background:var(--atual)}
+.cena.sobre{outline:3px dashed var(--blue);outline-offset:2px}
+.mini{position:relative;width:118px;aspect-ratio:16/9;border:2px solid var(--line);border-radius:8px;overflow:hidden;padding:0;background:#fff;cursor:pointer;display:block}
+.mini img,.mini canvas{display:block;width:100%;height:100%;object-fit:cover}
+.mini .troca{position:absolute;inset:auto 4px 4px auto;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;font-size:12px;font-weight:700;padding:0 5px}
+.cena-topo{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cena-topo b{color:var(--ink);font-size:15px}
+.cena-texto{margin:2px 0 6px;font-size:16px;line-height:1.4}
+.cena details{font-size:14px}
+.cena summary{cursor:pointer;color:var(--muted);font-weight:600;min-height:28px}
+.cena details textarea{margin-top:6px;font-size:14px}
+.cena-acoes{display:flex;gap:6px;margin-top:6px}
+.cena-acoes button{border:1.5px solid var(--rule);background:var(--bg);border-radius:8px;min-width:36px;min-height:32px;font-weight:700;cursor:pointer}
+.cena-acoes button:hover:not(:disabled){border-color:var(--line)}
+.cena-acoes button:disabled{opacity:.35;cursor:default}
+.passos{margin:0 0 12px;padding-left:1.3em}
+.passos li{margin:4px 0}
+.copiar{display:flex;flex-wrap:wrap;gap:8px}
+.ajustes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.checklist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px;font-size:15px}
+.checklist li{display:flex;gap:8px;align-items:baseline}
+.checklist li::before{content:"✓";font-weight:700;color:var(--green)}
+.checklist li.aviso::before{content:"!";color:var(--red)}
+.barra{height:16px;border:2px solid var(--line);border-radius:9px;overflow:hidden;background:var(--bg);margin:12px 0 6px}
+.barra i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.manual{position:fixed;inset:auto 16px calc(16px + env(safe-area-inset-bottom,0px)) 16px;max-width:640px;margin:0 auto;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:14px;box-shadow:6px 6px 0 var(--line);z-index:5}
+.manual textarea{height:160px;font-size:14px}
+.rodape{padding-block:10px 36px;color:var(--muted);font-size:14px}
+.rodape .wrap{border-top:2px solid var(--rule);padding-top:14px;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
+@media(max-width:600px){.cena{grid-template-columns:92px minmax(0,1fr)}.mini{width:92px}.lt-trilho,.lt-trilho canvas{height:120px}.grupo{padding:12px}.transporte{gap:6px}.bt.icone{width:40px}.aba-bt{padding-inline:9px}.so-largo{display:none}}
+@media(prefers-reduced-motion:reduce){.bt,.barra i{transition:none}}
+</style>
+
+<header class="topo band">
+  <div class="wrap">
+    <div class="marca">
+      <svg viewBox="0 0 52 52" aria-hidden="true"><rect x="2" y="2" width="48" height="48" rx="12" fill="#ffd43b" stroke="#1d1d1b" stroke-width="2.5"/><g fill="none" stroke="#1d1d1b" stroke-width="3" stroke-linecap="round"><circle cx="21" cy="15" r="6" fill="#fff"/><path d="M21 21v13M21 34l-6 10M21 34l6 10M21 25l-8 5M21 25l10-6"/></g><path d="M33 13l12-3v13l-12-3z" fill="#df3829" stroke="#1d1d1b" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      <div>
+        <h1>Estúdio Palito</h1>
+        <p>Do roteiro ao vídeo de bonequinho palito, sincronizado com a narração e exportado aqui mesmo.</p>
+      </div>
+    </div>
+    <div class="resumo" id="resumo" aria-live="polite"></div>
+  </div>
+</header>
+
+<main class="mesa band">
+  <div class="wrap">
+    <section class="monitor-col" aria-label="Prévia do vídeo">
+      <div class="monitor">
+        <canvas id="tela" width="1280" height="720" aria-label="Prévia do vídeo"></canvas>
+        <div class="fala"><b id="falaNum">Cena 1</b><span id="falaTexto"></span></div>
+      </div>
+      <div class="transporte">
+        <button class="bt redondo primario" id="btPlay" aria-label="Reproduzir"><svg viewBox="0 0 24 24" id="icPlay"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg></button>
+        <button class="bt icone" id="btAnterior" aria-label="Cena anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="bt icone" id="btProxima" aria-label="Próxima cena"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="relogio" id="relogio">0:00 / 0:00</span>
+        <span class="espaco"></span>
+        <button class="bt icone" id="btMenosZoom" aria-label="Afastar a linha do tempo"><svg viewBox="0 0 24 24"><path d="M6 12h12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+        <button class="bt icone" id="btMaisZoom" aria-label="Aproximar a linha do tempo"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="lt">
+        <div class="lt-rolagem" id="ltRolagem"><div class="lt-trilho" id="ltTrilho"><canvas id="ltTela" aria-label="Linha do tempo: cenas e forma de onda da narração"></canvas></div></div>
+      </div>
+      <p class="dica" id="dicaLt">Toque na linha do tempo para ir até um ponto. Com o mouse, arraste a divisa entre duas cenas para ajustar o corte.</p>
+    </section>
+
+    <section class="painel" aria-label="Etapas">
+      <div class="abas" role="tablist">
+        <button class="aba-bt" role="tab" id="t-roteiro" aria-controls="aba-roteiro" aria-selected="true">Roteiro</button>
+        <button class="aba-bt" role="tab" id="t-cenas" aria-controls="aba-cenas" aria-selected="false">Cenas<span class="so-largo"> e imagens</span></button>
+        <button class="aba-bt" role="tab" id="t-narracao" aria-controls="aba-narracao" aria-selected="false">Narração</button>
+        <button class="aba-bt" role="tab" id="t-video" aria-controls="aba-video" aria-selected="false">Vídeo</button>
+      </div>
+
+      <div class="aba" id="aba-roteiro" role="tabpanel" aria-labelledby="t-roteiro">
+        <div class="grupo claude-only">
+          <h3>Escrever com Claude</h3>
+          <label for="tema">Tema ou assunto</label>
+          <div class="linha"><input type="text" id="tema" placeholder="E se ninguém dormisse por 7 dias?"><button class="bt" id="btTemas">Sugerir temas</button></div>
+          <div class="chips" id="temas"></div>
+          <div class="linha">
+            <label for="duracao">Duração</label>
+            <select id="duracao"><option value="1">1 minuto</option><option value="3">3 minutos</option><option value="5" selected>5 minutos</option><option value="8">8 minutos</option><option value="10">10 minutos</option></select>
+            <button class="bt primario" id="btEscrever">Escrever roteiro</button>
+            <button class="bt" id="btParar" hidden>Parar</button>
+          </div>
+          <p class="status" id="stRoteiro" aria-live="polite"></p>
+        </div>
+        <div class="grupo sem-claude">
+          <h3>Gerar o roteiro em outra IA</h3>
+          <p>Cole estes pedidos no ChatGPT, Gemini ou Claude e traga o texto para cá.</p>
+          <div class="copiar"><button class="bt" data-copiar="temas">Copiar pedido de temas</button><button class="bt" data-copiar="roteiro">Copiar pedido de roteiro</button></div>
+        </div>
+        <label for="roteiro">Roteiro (exatamente o texto que será narrado)</label>
+        <textarea id="roteiro" spellcheck="true"></textarea>
+        <div class="linha">
+          <label for="ritmo">Uma imagem a cada</label>
+          <input type="range" id="ritmo" min="1.5" max="5" step="0.5" value="2.5"><output id="ritmoVal" for="ritmo">2,5 s</output>
+        </div>
+        <p class="nota">As cenas são cortadas no fim das frases. Uma linha em branco ou o caractere | forçam um corte.</p>
+        <div class="linha"><button class="bt" id="btLimpar">Começar do zero</button><button class="bt" id="btExemplo">Carregar o exemplo</button></div>
+      </div>
+
+      <div class="aba" id="aba-cenas" role="tabpanel" aria-labelledby="t-cenas" hidden>
+        <div class="grupo">
+          <h3>Prompts de imagem</h3>
+          <label for="estiloPreset">Estilo visual</label>
+          <select id="estiloPreset">
+            <option value="classico">Clássico: preto no branco</option>
+            <option value="explainer">Explainer colorido</option>
+            <option value="lousa">Lousa com giz</option>
+            <option value="meu">Meu estilo (editar abaixo)</option>
+          </select>
+          <textarea id="estilo" rows="3" aria-label="Descrição do estilo, em inglês" style="margin-top:8px"></textarea>
+          <div class="linha">
+            <button class="bt primario claude-only" id="btPrompts">Criar prompts com Claude</button>
+            <button class="bt" id="btPararPrompts" hidden>Parar</button>
+            <button class="bt sem-claude" data-copiar="pedidoPrompts">Copiar pedido de prompts</button>
+          </div>
+          <p class="status" id="stPrompts" aria-live="polite"></p>
+          <span class="rotulo" id="rotConjuntos" hidden>Copiar em conjuntos de 24 (para o Google Flow ou outro gerador)</span>
+          <div class="conjuntos" id="conjuntos"></div>
+        </div>
+        <label class="soltar" id="soltarImagens">Enviar imagens das cenas
+          <small>Arraste aqui ou toque para escolher. Ordem: pelo número no nome (cena-01, cena-02…) ou pela ordem de download.</small>
+          <input type="file" id="arqImagens" accept="image/*" multiple>
+        </label>
+        <p class="status" id="stImagens" aria-live="polite"></p>
+        <ol class="cenas" id="listaCenas"></ol>
+      </div>
+
+      <div class="aba" id="aba-narracao" role="tabpanel" aria-labelledby="t-narracao" hidden>
+        <div class="grupo">
+          <h3>Gerar a voz</h3>
+          <ol class="passos">
+            <li>Abra um gerador de voz, como o <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Google AI Studio</a> (geração de fala), ou grave a sua própria voz.</li>
+            <li>Cole as instruções de voz e o texto da narração, escolha a voz e baixe o áudio.</li>
+            <li>Envie o arquivo aqui embaixo. Pode ser em partes: elas são juntadas pela ordem do nome.</li>
+          </ol>
+          <div class="copiar"><button class="bt" data-copiar="voz">Copiar instruções de voz</button><button class="bt" data-copiar="narracao">Copiar texto da narração</button></div>
+          <p class="nota">Pausas no fim das frases ajudam a sincronização automática.</p>
+        </div>
+        <label class="soltar" id="soltarAudio">Enviar narração
+          <small>MP3, WAV, M4A ou OGG. O áudio não sai do seu computador.</small>
+          <input type="file" id="arqAudio" accept="audio/*,.mp3,.wav,.m4a,.ogg,.aac,.flac" multiple>
+        </label>
+        <p class="status" id="stAudio" aria-live="polite"></p>
+        <div class="grupo" id="grupoAjuste" hidden style="margin-top:16px">
+          <h3>Ajuste fino</h3>
+          <div class="linha">
+            <label for="atraso">Trocar as imagens</label>
+            <input type="range" id="atraso" min="-0.5" max="0.5" step="0.05" value="0"><output id="atrasoVal" for="atraso">no ponto</output>
+          </div>
+          <div class="linha"><button class="bt" id="btRessincronizar">Sincronizar de novo</button><button class="bt" id="btTirarAudio">Remover narração</button></div>
+        </div>
+      </div>
+
+      <div class="aba" id="aba-video" role="tabpanel" aria-labelledby="t-video" hidden>
+        <div class="ajustes">
+          <div><label for="resolucao">Resolução</label><select id="resolucao"><option value="1080">1080p (melhor)</option><option value="720">720p (rápido)</option></select></div>
+          <div><label for="movimento">Movimento de câmera</label><select id="movimento"><option value="0">Parado</option><option value="0.6">Suave</option><option value="1" selected>Normal</option><option value="1.5">Forte</option></select></div>
+          <div><label for="ajuste">Enquadramento</label><select id="ajuste"><option value="preencher">Preencher a tela</option><option value="caber">Imagem inteira</option></select></div>
+        </div>
+        <ul class="checklist" id="checklist"></ul>
+        <div class="linha"><button class="bt vermelho" id="btGerar">Gerar vídeo</button><button class="bt" id="btCancelar" hidden>Cancelar</button></div>
+        <div class="barra" id="barra" hidden><i id="barraFill"></i></div>
+        <p class="status" id="stVideo" aria-live="polite"></p>
+        <div class="linha" id="saida" hidden><button class="bt primario" id="btSalvar">Salvar vídeo</button><button class="bt" data-copiar="srt">Copiar legendas (SRT)</button></div>
+        <p class="nota">O vídeo é montado no seu navegador, sem enviar nada a servidores. Funciona melhor no Chrome ou no Edge, no computador.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="manual" id="manual" hidden role="dialog" aria-label="Copiar manualmente">
+  <p style="margin:0 0 8px;font-weight:600">Não deu para copiar automaticamente. Selecione e copie:</p>
+  <textarea id="manualTexto" readonly></textarea>
+  <div class="linha"><button class="bt" id="btFecharManual">Fechar</button></div>
+</div>
+
+<footer class="rodape band">
+  <div class="wrap">
+    <span>Imagens, narração e vídeo ficam só no seu navegador. O roteiro fica salvo neste aparelho.</span>
+    <span>Vídeo gerado com WebCodecs e <a href="https://mediabunny.dev/" target="_blank" rel="noopener">Mediabunny</a> (MPL-2.0).</span>
+  </div>
+</footer>
+
+<script src="motor.js"></script>
+<script src="desenhos.js"></script>
+<script src="app.js"></script>
