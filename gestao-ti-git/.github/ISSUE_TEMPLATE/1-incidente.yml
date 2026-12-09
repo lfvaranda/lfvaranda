@@ -1,0 +1,108 @@
+name: Incidente
+description: Algo parou ou piorou sem planejamento (inclui incidentes do SOC/Sentinel)
+title: "[INC] "
+labels: ["tipo:incidente", "status:triagem"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Registre um incidente por ocorrência. A triagem automática aplica os rótulos, calcula os prazos do SLA e avisa a coordenação em caso de P1.
+        Pedido de algo novo (acesso, equipamento) não é incidente: use o catálogo de serviços.
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade
+      description: Matriz impacto × urgência (Modelo 1).
+      options:
+        - "P1 — Crítico: serviço crítico parado para muitos usuários, sem contorno"
+        - "P2 — Alto: serviço degradado ou parado para um setor"
+        - "P3 — Médio: um usuário afetado, com contorno possível"
+        - "P4 — Baixo: dúvida ou ajuste sem impacto no trabalho"
+    validations:
+      required: true
+  - type: dropdown
+    id: fila
+    attributes:
+      label: Fila
+      options:
+        - Service Desk N1
+        - Suporte N2
+        - Infraestrutura N3
+        - Sistemas N3
+        - SOC
+        - GCV
+        - Borda
+        - Firewall
+        - BIG-IP
+    validations:
+      required: true
+  - type: dropdown
+    id: servico
+    attributes:
+      label: Serviço afetado
+      options:
+        - ERP
+        - E-mail e Teams
+        - Internet e links
+        - VPN
+        - Rede interna e Wi-Fi
+        - Estações de trabalho
+        - Impressão
+        - Servidores
+        - Aplicações publicadas (BIG-IP)
+        - Segurança (Sentinel e Defender)
+        - Outro
+    validations:
+      required: true
+  - type: dropdown
+    id: origem
+    attributes:
+      label: Origem
+      options:
+        - Portal
+        - E-mail
+        - Telefone
+        - Sentinel
+        - Monitoramento
+        - Defender
+    validations:
+      required: true
+  - type: input
+    id: sentinel
+    attributes:
+      label: Nº do incidente no Sentinel
+      description: Obrigatório quando a origem é o Sentinel, para não contar o mesmo incidente duas vezes.
+      placeholder: "Ex.: 4821"
+  - type: input
+    id: usuarios
+    attributes:
+      label: Usuários afetados
+      placeholder: "Ex.: setor financeiro, cerca de 40 pessoas"
+  - type: input
+    id: inicio
+    attributes:
+      label: Início do impacto
+      placeholder: "dd/mm/aaaa hh:mm"
+  - type: textarea
+    id: descricao
+    attributes:
+      label: O que está acontecendo
+      description: Sintoma, mensagem de erro exata e o que já foi tentado.
+    validations:
+      required: true
+  - type: textarea
+    id: contorno
+    attributes:
+      label: Contorno disponível
+      description: O que o usuário pode fazer enquanto isso.
+  - type: input
+    id: pai
+    attributes:
+      label: Chamado pai
+      description: "Para ações derivadas (ex.: bloqueio pedido pelo SOC). Use o formato #123."
+      placeholder: "#123"
+  - type: textarea
+    id: evidencias
+    attributes:
+      label: Evidências
+      description: Logs, prints e links. Não cole senhas ou dados pessoais.

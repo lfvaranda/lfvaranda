@@ -1,0 +1,30 @@
+name: ITSM - chamados
+
+# Triagem na abertura/edição, comandos em comentários (/assumir, /aprovar, /implantada…)
+# e verificações no fechamento (SLA final, problema para P1, GMUD obrigatória no GCV).
+on:
+  issues:
+    types: [opened, edited, closed, reopened]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+# Sem "concurrency" de propósito: o GitHub cancela execuções pendentes do mesmo grupo,
+# e comandos enviados em sequência (dois /aprovar seguidos, por exemplo) se perderiam.
+# As regras recalculam o estado a partir dos comentários e rótulos, então rodar em paralelo é seguro.
+
+jobs:
+  chamado:
+    if: ${{ !github.event.issue.pull_request }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const executar = require('./.github/scripts/eventos.js');
+            await executar({ github, context, core });

@@ -1,0 +1,22 @@
+name: ITSM - configurar rótulos
+
+# Rode uma vez após copiar o kit (Actions → ITSM - configurar rótulos → Run workflow)
+# e sempre que alterar .github/labels.json.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  rotulos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const executar = require('./.github/scripts/configurar.js');
+            await executar({ github, context, core });

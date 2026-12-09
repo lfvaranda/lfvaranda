@@ -1,0 +1,37 @@
+name: ITSM - varredura
+
+# A cada 30 min: SLA em risco (75%) ou violado nos incidentes abertos.
+# Uma vez por dia (07:07 em Brasília): problemas por recorrência e encerramento de problemas
+# resolvidos sem recorrência. Agendamentos rodam só na branch padrão e podem atrasar alguns minutos.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+    - cron: '7 10 * * *'
+  workflow_dispatch:
+    inputs:
+      diaria:
+        description: 'Rodar também as verificações diárias'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: itsm-varredura
+  cancel-in-progress: false
+
+jobs:
+  varredura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        env:
+          ITSM_DIARIA: ${{ github.event.schedule == '7 10 * * *' || (github.event_name == 'workflow_dispatch' && inputs.diaria) }}
+        with:
+          script: |
+            const executar = require('./.github/scripts/varredura.js');
+            await executar({ github, context, core });

@@ -1,0 +1,26 @@
+name: ITSM - GMUD do PR
+
+# Pull request de configuração como código só passa com "GMUD: #nº" aprovada no corpo.
+# Torne a verificação "gmud-aprovada" obrigatória na proteção da branch principal.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  gmud-aprovada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const executar = require('./.github/scripts/gmud-pr.js');
+            await executar({ github, context, core });

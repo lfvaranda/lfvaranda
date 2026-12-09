@@ -1,0 +1,186 @@
+name: GMUD (requisição de mudança)
+description: Toda mudança normal, emergencial ou padrão no ambiente (inclui GCV, firewall, borda e BIG-IP)
+title: "[GMUD] "
+labels: ["tipo:gmud"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A nota de risco define quem aprova: baixo = change manager; médio e alto = CAB; emergencial = ECAB. Mudança padrão já é pré-aprovada.
+        Aprovadores votam com `/aprovar` ou `/rejeitar <motivo>`. Se o conteúdo mudar depois da aprovação, os votos precisam ser renovados.
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Tipo de mudança
+      options:
+        - Padrão (pré-aprovada)
+        - Normal
+        - Emergencial
+    validations:
+      required: true
+  - type: dropdown
+    id: fila
+    attributes:
+      label: Fila
+      description: Equipe que executa a mudança.
+      options:
+        - Service Desk N1
+        - Suporte N2
+        - Infraestrutura N3
+        - Sistemas N3
+        - SOC
+        - GCV
+        - Borda
+        - Firewall
+        - BIG-IP
+    validations:
+      required: true
+  - type: input
+    id: origem
+    attributes:
+      label: Chamado de origem
+      description: Incidente, problema, ciclo do Patch Tuesday ou nº do incidente no Sentinel.
+      placeholder: "#123"
+  - type: dropdown
+    id: servicos
+    attributes:
+      label: Serviços afetados
+      multiple: true
+      options:
+        - ERP
+        - E-mail e Teams
+        - Internet e links
+        - VPN
+        - Rede interna e Wi-Fi
+        - Estações de trabalho
+        - Impressão
+        - Servidores
+        - Aplicações publicadas (BIG-IP)
+        - Segurança (Sentinel e Defender)
+        - Outro
+    validations:
+      required: true
+  - type: input
+    id: usuarios
+    attributes:
+      label: Usuários afetados durante a janela
+      placeholder: "Ex.: nenhum (redundância ativa) ou unidade X, 120 pessoas"
+  - type: input
+    id: inicio
+    attributes:
+      label: Início da janela
+      placeholder: "dd/mm/aaaa hh:mm"
+    validations:
+      required: true
+  - type: input
+    id: fim
+    attributes:
+      label: Fim da janela
+      placeholder: "dd/mm/aaaa hh:mm"
+    validations:
+      required: true
+  - type: textarea
+    id: alteracao
+    attributes:
+      label: O que será alterado
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: Motivo e benefício
+    validations:
+      required: true
+  - type: textarea
+    id: risco-nao-fazer
+    attributes:
+      label: Risco de não fazer
+  - type: dropdown
+    id: risco-usuarios
+    attributes:
+      label: "Risco: usuários afetados"
+      options:
+        - "1 — Menos de 10"
+        - "2 — Um setor"
+        - "3 — Empresa inteira"
+    validations:
+      required: true
+  - type: dropdown
+    id: risco-criticidade
+    attributes:
+      label: "Risco: criticidade do serviço"
+      options:
+        - "1 — Não crítico"
+        - "2 — Importante"
+        - "3 — Crítico"
+    validations:
+      required: true
+  - type: dropdown
+    id: risco-complexidade
+    attributes:
+      label: "Risco: complexidade"
+      options:
+        - "1 — Rotineira"
+        - "2 — Já feita antes"
+        - "3 — Inédita"
+    validations:
+      required: true
+  - type: dropdown
+    id: risco-rollback
+    attributes:
+      label: "Risco: rollback"
+      options:
+        - "1 — Simples e testado"
+        - "2 — Possível"
+        - "3 — Difícil ou impossível"
+    validations:
+      required: true
+  - type: dropdown
+    id: risco-homologacao
+    attributes:
+      label: "Risco: teste em homologação"
+      options:
+        - "1 — Completo"
+        - "2 — Parcial"
+        - "3 — Não testado"
+    validations:
+      required: true
+  - type: textarea
+    id: plano
+    attributes:
+      label: Plano de implantação
+      value: |
+        | # | Atividade | Responsável | Início | Duração |
+        |---|---|---|---|---|
+        | 1 | Backup ou snapshot | | | |
+        | 2 | | | | |
+        | 3 | Teste de validação | | | |
+    validations:
+      required: true
+  - type: textarea
+    id: validacao
+    attributes:
+      label: Validação
+      description: Como confirmar o sucesso e qual usuário-chave valida.
+    validations:
+      required: true
+  - type: textarea
+    id: rollback
+    attributes:
+      label: Plano de rollback
+      description: "Gatilho (ex.: falha no teste ou janela passando de hh:mm), passos e tempo estimado."
+    validations:
+      required: true
+  - type: textarea
+    id: comunicacao
+    attributes:
+      label: Comunicação
+      description: Quem será avisado, quando e por qual canal.
+  - type: checkboxes
+    id: confirmacoes
+    attributes:
+      label: Confirmações
+      options:
+        - label: Backup ou snapshot previsto antes da mudança
+        - label: Comunicação aos usuários afetados prevista
+        - label: Service Desk avisado sobre a janela

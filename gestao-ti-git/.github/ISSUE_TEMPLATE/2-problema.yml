@@ -1,0 +1,114 @@
+name: Problema
+description: Causa raiz de um ou mais incidentes (todo P1 e recorrências)
+title: "[PRB] "
+labels: ["tipo:problema"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Abra um problema para todo P1 e para incidentes repetidos 3 vezes ou mais em 30 dias (o workflow abre esses casos sozinho).
+        O problema só é encerrado depois de 30 dias sem recorrência da solução.
+  - type: dropdown
+    id: origem
+    attributes:
+      label: Origem do problema
+      options:
+        - Incidente P1
+        - Recorrência
+        - Análise proativa
+        - Fornecedor
+    validations:
+      required: true
+  - type: dropdown
+    id: prioridade
+    attributes:
+      label: Prioridade do problema
+      options:
+        - Alta
+        - Média
+        - Baixa
+    validations:
+      required: true
+  - type: dropdown
+    id: fila
+    attributes:
+      label: Fila
+      description: Equipe responsável pela análise.
+      options:
+        - Service Desk N1
+        - Suporte N2
+        - Infraestrutura N3
+        - Sistemas N3
+        - SOC
+        - GCV
+        - Borda
+        - Firewall
+        - BIG-IP
+    validations:
+      required: true
+  - type: dropdown
+    id: servico
+    attributes:
+      label: Serviço afetado
+      options:
+        - ERP
+        - E-mail e Teams
+        - Internet e links
+        - VPN
+        - Rede interna e Wi-Fi
+        - Estações de trabalho
+        - Impressão
+        - Servidores
+        - Aplicações publicadas (BIG-IP)
+        - Segurança (Sentinel e Defender)
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: incidentes
+    attributes:
+      label: Incidentes vinculados
+      description: "Cite cada incidente no formato #123."
+      placeholder: "#101 #115 #122"
+  - type: textarea
+    id: sintomas
+    attributes:
+      label: Sintomas observados
+      description: O que usuários e monitoramento mostram, com datas, horários e mensagens de erro.
+    validations:
+      required: true
+  - type: textarea
+    id: ishikawa
+    attributes:
+      label: Análise de causas (Ishikawa)
+      value: |
+        - **Pessoas:**
+        - **Processo:**
+        - **Tecnologia:**
+        - **Fornecedor:**
+        - **Ambiente:**
+        - **Monitoramento:**
+  - type: textarea
+    id: porques
+    attributes:
+      label: 5 porquês
+      value: |
+        1. Por que o serviço parou?
+        2. Por que isso aconteceu?
+        3. Por que isso aconteceu?
+        4. Por que isso aconteceu?
+        5. Por que isso aconteceu? (causa raiz)
+  - type: textarea
+    id: causa
+    attributes:
+      label: Causa raiz confirmada
+  - type: textarea
+    id: contorno
+    attributes:
+      label: Contorno e artigo da base de conhecimento
+      description: O que fazer enquanto não há solução definitiva e o artigo (KB) onde ele está publicado.
+  - type: textarea
+    id: solucao
+    attributes:
+      label: Solução definitiva e GMUD
+      description: Descreva a solução e cite a GMUD que a implanta (#123).
