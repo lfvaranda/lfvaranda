@@ -11,6 +11,10 @@
 #>
 
 $Lab = [ordered]@{
+    # 'Azure' : o IP privado e o DNS sao definidos na NIC/VNet do Azure (nunca dentro do Windows).
+    # 'OnPrem': os scripts fixam IP/DNS dentro da VM (Hyper-V, VMware, Proxmox).
+    Platform      = 'Azure'
+
     DomainFqdn    = 'pkilab.local'
     DomainNetbios = 'PKILAB'
     ForestMode    = 'WinThreshold'      # 2016. Use o mesmo nivel funcional da producao.
@@ -27,19 +31,42 @@ $Lab = [ordered]@{
     WebFolder     = 'C:\PKI\CertEnroll'
     WebShare      = 'PKI'
 
-    # Hostname -> IP. A root (antiga e nova) fica SEM rede.
+    # Hostname -> IP privado (no Azure, o 01-Criar-Lab.ps1 usa esta tabela na NIC).
+    # Desenho: servidores 2022 com HOSTNAME NOVO; so o NOME DA CA e mantido.
     Hosts = [ordered]@{
-        'LAB-DC01'  = '10.10.10.10'
-        'LAB-WEB01' = '10.10.10.20'
-        'CA-SUB01'  = '10.10.10.31'   # emissora 01 (2016) - no cenario "mesmo hostname" o 2022 assume este nome/IP
-        'CA-SUB02'  = '10.10.10.32'   # emissora 02 (2016)
-        'CA-SUB02N' = '10.10.10.42'   # 2022 - cenario "hostname novo"
-        'CA-SUB03'  = '10.10.10.43'   # 2022 - estrategia B (emissora nova sob a mesma root)
-        'LAB-CLI01' = '10.10.10.50'   # cliente Windows 10/11 para autoenrollment e validacao
+        'LAB-DC01'   = '10.10.10.10'
+        'LAB-WEB01'  = '10.10.10.20'   # IIS: CDP/AIA + aplicacoes consumidoras (app01, app02, mtls)
+        'CA-SUB01'   = '10.10.10.31'   # emissora 01 - 2016 (origem)
+        'CA-SUB02'   = '10.10.10.32'   # emissora 02 - 2016 (origem)
+        'CA22-SUB01' = '10.10.10.41'   # emissora 01 - 2022 (destino, hostname novo)
+        'CA22-SUB02' = '10.10.10.42'   # emissora 02 - 2022 (destino, hostname novo)
+        'CA22-SUB03' = '10.10.10.43'   # opcional: estrategia B (emissora nova sob a mesma root)
+        'LAB-CLI01'  = '10.10.10.50'   # cliente Windows (sonda, autoenrollment, mTLS)
+        'LAB-LNX01'  = '10.10.10.60'   # cliente Linux (sonda OpenSSL/curl)
+    }
+    RootHosts = [ordered]@{            # sub-rede isolada (NSG nega tudo), acesso so via Bastion
+        'CA-ROOT'    = '10.10.99.10'   # root - 2016 (origem)
+        'CA22-ROOT'  = '10.10.99.11'   # root - 2022 (destino, hostname novo)
+    }
+
+    # Alias DNS (CNAME) de cada emissora: e por ele que aplicacoes/pessoas chegam na CA.
+    # Na virada, o 44-Alias-CA.ps1 aponta o CNAME e move os SPNs HOST/<alias> para o servidor novo.
+    CaAliases = [ordered]@{
+        'ca01' = @{ CAName = 'PKILAB Issuing CA 01'; Target = 'CA-SUB01' }
+        'ca02' = @{ CAName = 'PKILAB Issuing CA 02'; Target = 'CA-SUB02' }
+    }
+
+    # Aplicacoes consumidoras publicadas no LAB-WEB01 (31-Consumidores.ps1) e testadas pela sonda.
+    #   Alias = qual emissora emite o certificado do site;  ClientCert = exige certificado de cliente (mTLS)
+    Apps = [ordered]@{
+        'app01' = @{ Alias = 'ca01'; ClientCert = $false }
+        'app02' = @{ Alias = 'ca02'; ClientCert = $false }
+        'mtls'  = @{ Alias = 'ca01'; ClientCert = $true  }
     }
 
     Root = [ordered]@{
-        HostName            = 'CA-ROOT'          # mantenha o MESMO hostname na root nova (workgroup, sem colisao)
+        HostName            = 'CA-ROOT'          # hostname da root 2016 (o %2 das URLs LDAP ja emitidas aponta para ele)
+        NewHostName         = 'CA22-ROOT'        # hostname da root 2022
         CAName              = 'PKILAB Root CA'
         DNSuffix            = ''                 # ex.: 'O=PKILAB,C=BR' - copie o padrao da producao
         KeyLength           = 4096
@@ -168,10 +195,18 @@ function Get-WellKnownName([string]$Sid) {
     (New-Object System.Security.Principal.SecurityIdentifier($Sid)).Translate([System.Security.Principal.NTAccount]).Value
 }
 
-# Configura IP fixo na primeira placa ativa e aponta o DNS para o DC do lab.
+# OnPrem: IP fixo na primeira placa ativa + DNS do DC.  Azure: so confere (IP/DNS vem da NIC/VNet).
 function Set-LabNetwork([string]$IPAddress) {
     $nic = Get-NetAdapter | Where-Object Status -eq 'Up' | Sort-Object ifIndex | Select-Object -First 1
     if (-not $nic) { throw 'Nenhuma placa de rede ativa encontrada.' }
+    if ($Lab.Platform -eq 'Azure') {
+        $ips = @(Get-NetIPAddress -InterfaceIndex $nic.ifIndex -AddressFamily IPv4).IPAddress
+        $dns = @((Get-DnsClientServerAddress -InterfaceIndex $nic.ifIndex -AddressFamily IPv4).ServerAddresses)
+        if ($IPAddress -and $ips -notcontains $IPAddress) { Write-Warn "IP atual $($ips -join ',') difere do esperado $IPAddress (ajuste na NIC do Azure)." }
+        if ($dns -notcontains $Lab.DnsServer) { Write-Warn "DNS atual $($dns -join ',') - configure a VNet com DNS $($Lab.DnsServer) e reinicie a VM." }
+        else { Write-Ok "Azure: IP $($ips -join ','), DNS $($dns -join ',') (definidos pela VNet/NIC)" }
+        return
+    }
     $current = @(Get-NetIPAddress -InterfaceIndex $nic.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue)
     if ($current.IPAddress -notcontains $IPAddress) {
         Set-NetIPInterface -InterfaceIndex $nic.ifIndex -Dhcp Disabled

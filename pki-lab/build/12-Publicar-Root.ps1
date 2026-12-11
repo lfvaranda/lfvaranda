@@ -4,20 +4,21 @@
     e no servidor web. Rode num membro do dominio com Enterprise Admin (ex.: LAB-DC01).
 .DESCRIPTION
     Use tambem na operacao rotineira (a cada CRL nova da root) e apos a migracao da root.
-    A CRL e publicada no container CN=<HostName da root> sob CDP, que e o %2 gravado nas
-    URLs LDAP dos certificados ja emitidos. Por isso o hostname da root deve ser mantido.
+    A CRL e publicada no container CN=<hostname> sob CDP, que e o %2 gravado nas URLs LDAP.
+    Por padrao publica nos containers do hostname ANTIGO (usado pelos certificados ja emitidos)
+    e do NOVO (usado por certificados que a root 2022 vier a emitir).
 .EXAMPLE
     .\12-Publicar-Root.ps1 -SourcePath T:\root
 #>
 #Requires -RunAsAdministrator
 param(
     [string]$SourcePath,      # padrao: <TransferPath>\root
-    [string]$RootHostName     # padrao: $Lab.Root.HostName
+    [string[]]$RootHostName   # padrao: $Lab.Root.HostName e $Lab.Root.NewHostName
 )
 . "$PSScriptRoot\..\LabConfig.ps1"
 $ErrorActionPreference = 'Stop'
 if (-not $SourcePath)   { $SourcePath   = Join-Path $Lab.TransferPath 'root' }
-if (-not $RootHostName) { $RootHostName = $Lab.Root.HostName }
+if (-not $RootHostName) { $RootHostName = @($Lab.Root.HostName, $Lab.Root.NewHostName) | Where-Object { $_ } | Select-Object -Unique }
 
 $crts = @(Get-ChildItem $SourcePath -Filter *.crt)
 $crl  = Get-ChildItem $SourcePath -Filter *.crl | Where-Object Name -notmatch '\+' | Sort-Object LastWriteTime | Select-Object -Last 1
@@ -25,8 +26,8 @@ if (-not $crts -or -not $crl) { throw "Esperado .crt e .crl em $SourcePath" }
 
 Write-Step 'Publicando no AD'
 foreach ($c in $crts) { Invoke-Native certutil.exe @('-dspublish', '-f', $c.FullName, 'RootCA') | Out-Null }
-Invoke-Native certutil.exe @('-dspublish', '-f', $crl.FullName, $RootHostName) | Out-Null
-Write-Ok "Certificado(s) e CRL publicados (container CDP: CN=$RootHostName)"
+foreach ($h in $RootHostName) { Invoke-Native certutil.exe @('-dspublish', '-f', $crl.FullName, $h) | Out-Null }
+Write-Ok "Certificado(s) e CRL publicados (containers CDP: $(($RootHostName | ForEach-Object { "CN=$_" }) -join ', '))"
 
 Write-Step 'Copiando para o servidor web'
 $dst = Get-LabWebUnc

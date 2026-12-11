@@ -15,6 +15,22 @@ if (-not (Get-DnsServerResourceRecord -ZoneName $Lab.DomainFqdn -Name $Lab.PkiAl
 }
 Write-Ok 'Alias DNS criado.'
 
+Write-Step 'CNAMEs das aplicacoes consumidoras (todas no LAB-WEB01)'
+foreach ($app in $Lab.Apps.Keys) {
+    if (-not (Get-DnsServerResourceRecord -ZoneName $Lab.DomainFqdn -Name $app -ErrorAction SilentlyContinue)) {
+        Add-DnsServerResourceRecordCName -ZoneName $Lab.DomainFqdn -Name $app -HostNameAlias (Get-LabWebFqdn)
+    }
+    Write-Ok "$app.$($Lab.DomainFqdn) -> $(Get-LabWebFqdn)"
+}
+
+if ($Lab.Platform -eq 'Azure') {
+    Write-Step 'Azure: encaminhador DNS para o resolvedor da plataforma (168.63.129.16)'
+    if (-not ((Get-DnsServerForwarder).IPAddress.IPAddressToString -contains '168.63.129.16')) {
+        Add-DnsServerForwarder -IPAddress 168.63.129.16
+    }
+    Write-Ok 'Encaminhador configurado.'
+}
+
 Write-Step 'OU LAB e usuarios de teste'
 $ouDn = "OU=LAB,$($domain.DistinguishedName)"
 if (-not (Get-ADOrganizationalUnit -Filter "DistinguishedName -eq '$ouDn'" -ErrorAction SilentlyContinue)) {

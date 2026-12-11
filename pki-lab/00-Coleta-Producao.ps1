@@ -88,8 +88,33 @@ $revoked = & certutil -view -restrict 'Disposition=21' -out 'RequestID' csv 2>$n
 
 if ($ExportIssued) {
     Write-Host '  - emitidos.csv'
+    $issuedCsv = Join-Path $OutputPath 'emitidos.csv'
     & certutil -view -restrict 'Disposition=20' -out 'RequestID,RequesterName,CommonName,NotBefore,NotAfter,CertificateTemplate,SerialNumber' csv 2>$null |
-        Out-File (Join-Path $OutputPath 'emitidos.csv') -Encoding utf8
+        Out-File $issuedCsv -Encoding utf8
+
+    # Quem USA a PKI: certificados ainda validos por template e por solicitante. E a base para
+    # decidir quais consumidores reproduzir no lab (web, VPN, Wi-Fi, smart card, SCEP/NDES...).
+    Write-Host '  - resumo-por-template.csv / resumo-por-solicitante.csv'
+    $now = Get-Date
+    $rows = Import-Csv $issuedCsv -Header RequestID, Requester, CommonName, NotBefore, NotAfter, Template, Serial | Select-Object -Skip 1 | ForEach-Object {
+        $na = [datetime]::MinValue
+        [void][datetime]::TryParse($_.NotAfter, [Globalization.CultureInfo]::CurrentCulture, [Globalization.DateTimeStyles]::None, [ref]$na)
+        $_ | Add-Member -NotePropertyName NotAfterDate -NotePropertyValue $na -PassThru
+    }
+    $valid = @($rows | Where-Object { $_.NotAfterDate -gt $now })
+    $rows | Group-Object Template | ForEach-Object {
+        $v = @($_.Group | Where-Object { $_.NotAfterDate -gt $now })
+        [pscustomobject]@{
+            Template      = $_.Name
+            EmitidosTotal = $_.Count
+            Validos       = $v.Count
+            VenceEm90d    = @($v | Where-Object { $_.NotAfterDate -lt $now.AddDays(90) }).Count
+            UltimoVence   = if ($v) { ($v.NotAfterDate | Measure-Object -Maximum).Maximum.ToString('yyyy-MM-dd') } else { '' }
+        }
+    } | Sort-Object Validos -Descending | Export-Csv (Join-Path $OutputPath 'resumo-por-template.csv') -NoTypeInformation -Encoding UTF8
+    $valid | Group-Object Requester | Sort-Object Count -Descending | Select-Object -First 50 |
+        ForEach-Object { [pscustomobject]@{ Solicitante = $_.Name; Validos = $_.Count; Templates = (($_.Group.Template | Select-Object -Unique) -join '; ') } } |
+        Export-Csv (Join-Path $OutputPath 'resumo-por-solicitante.csv') -NoTypeInformation -Encoding UTF8
 }
 
 # Registro da CA (sem segredos) e CAPolicy.inf
