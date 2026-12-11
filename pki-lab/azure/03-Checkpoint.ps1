@@ -10,7 +10,7 @@
     ./03-Checkpoint.ps1 -ResourceGroup rg-pkilab -Name 01-BASELINE-2016
     ./03-Checkpoint.ps1 -ResourceGroup rg-pkilab -Name 01-BASELINE-2016 -Restore
 #>
-#Requires -Version 7.2
+#Requires -Version 7.3
 param(
     [Parameter(Mandatory)][string]$ResourceGroup,
     [Parameter(Mandatory)][string]$Name,

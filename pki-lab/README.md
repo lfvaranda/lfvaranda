@@ -98,7 +98,7 @@ Em cada CA de produção (root inclusive, levando o script por mídia):
 
 ## 5. Etapa 1: montar o "as-is" (2016)
 
-Infraestrutura no Azure: `azure/01-Criar-Lab.ps1 -Fase Base` (detalhes em [AZURE.md](AZURE.md)).
+Infraestrutura no Azure: `azure/01-Criar-Lab.ps1 -Fase Base`, ou o passo a passo manual com VNet, sub-redes, NSGs, Bastion e VMs em [AZURE.md](AZURE.md), seção 2.
 
 | # | Onde | Comando |
 |---|---|---|

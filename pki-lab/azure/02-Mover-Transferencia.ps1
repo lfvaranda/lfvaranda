@@ -9,7 +9,7 @@
 .EXAMPLE
     ./02-Mover-Transferencia.ps1 -ResourceGroup rg-pkilab -To LAB-DC01
 #>
-#Requires -Version 7.2
+#Requires -Version 7.3
 param(
     [Parameter(Mandatory)][string]$ResourceGroup,
     [Parameter(Mandatory)][string]$To,

@@ -8,7 +8,7 @@
 .EXAMPLE
     ./04-Enviar-Kit.ps1 -ResourceGroup rg-pkilab -Vm LAB-DC01, LAB-WEB01, CA-SUB01, CA-SUB02, CA-ROOT, LAB-CLI01
 #>
-#Requires -Version 7.2
+#Requires -Version 7.3
 param(
     [Parameter(Mandatory)][string]$ResourceGroup,
     [Parameter(Mandatory)][string[]]$Vm,

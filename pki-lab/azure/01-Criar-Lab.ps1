@@ -18,7 +18,7 @@
     ./01-Criar-Lab.ps1 -ResourceGroup rg-pkilab -Location brazilsouth
     ./01-Criar-Lab.ps1 -ResourceGroup rg-pkilab -Location brazilsouth -Fase Destino
 #>
-#Requires -Version 7.2
+#Requires -Version 7.3
 param(
     [Parameter(Mandatory)][string]$ResourceGroup,
     [Parameter(Mandatory)][string]$Location,
