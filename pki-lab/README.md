@@ -10,7 +10,7 @@ Este kit monta um laboratório que reproduz a PKI atual: uma **root offline** e 
 | Documento | Conteúdo |
 |---|---|
 | **README.md** (este) | Visão geral, regras, sequência de montagem e cenários de migração |
-| **[AZURE.md](AZURE.md)** | Infraestrutura no Azure: rede, root isolada, disco de transferência, checkpoints e custos |
+| **[AZURE.md](AZURE.md)** | Infraestrutura no Azure passo a passo: rede, root isolada, disco de transferência, checkpoints e custos |
 | **[USO-REALISTA.md](USO-REALISTA.md)** | Consumidores de certificado, sonda contínua e plano de teste durante a migração |
 
 > ⚠️ **Nunca leve a chave privada ou o backup das CAs de produção para o lab.** O lab gera chaves próprias com a mesma *configuração* da produção. Da produção vem só leitura: registro, URLs, templates, contagens e inventário de uso.
@@ -33,18 +33,21 @@ Este kit monta um laboratório que reproduz a PKI atual: uma **root offline** e 
 
 ## 2. Topologia e nomes
 
+O lab padrão (perfil **Enxuto**) tem **7 VMs**: as 3 CAs de hoje (2016), as 3 novas (2022) e um DC. O DC é obrigatório, porque as emissoras são *Enterprise* e dependem do AD. Ele também assume o IIS de CDP/AIA, os sites de teste e a sonda Windows.
+
 ```
  snet-lab 10.10.10.0/24
- ┌───────────┐ ┌────────────────┐ ┌────────────┐ ┌────────────┐ ┌─────────────┐ ┌─────────────┐
- │ LAB-DC01  │ │ LAB-WEB01      │ │ CA-SUB01   │ │ CA-SUB02   │ │ LAB-CLI01   │ │ LAB-LNX01   │
- │ AD, DNS   │ │ CDP/AIA "pki"  │ │ 2016       │ │ 2016       │ │ sonda Win   │ │ sonda Linux │
- │ .10       │ │ app01 app02    │ │ .31        │ │ .32        │ │ .50         │ │ .60         │
- └───────────┘ │ mtls     .20   │ └─────┬──────┘ └─────┬──────┘ └─────────────┘ └─────────────┘
-               └────────────────┘       │ virada       │ virada
-                                  ┌─────▼──────┐ ┌─────▼──────┐
-     alias ca01 ─────────────────▶│ CA22-SUB01 │ │ CA22-SUB02 │◀──────────── alias ca02
-                                  │ 2022  .41  │ │ 2022  .42  │
-                                  └────────────┘ └────────────┘
+ ┌──────────────────────┐   ┌────────────┐   ┌────────────┐
+ │ LAB-DC01        .10  │   │ CA-SUB01   │   │ CA-SUB02   │
+ │ AD e DNS             │   │ 2016  .31  │   │ 2016  .32  │
+ │ IIS: CDP/AIA "pki"   │   └─────┬──────┘   └─────┬──────┘
+ │ sites app01, app02   │         │ virada         │ virada
+ │ e mtls               │   ┌─────▼──────┐   ┌─────▼──────┐
+ │ sonda Windows        │   │ CA22-SUB01 │   │ CA22-SUB02 │
+ └──────────────────────┘   │ 2022  .41  │   │ 2022  .42  │
+                            └─────▲──────┘   └─────▲──────┘
+                              alias ca01       alias ca02
+
  snet-root 10.10.99.0/24  (sem tráfego com a VNet; só RDP via Bastion)
  ┌────────────┐   virada   ┌─────────────┐
  │ CA-ROOT    │ ─────────▶ │ CA22-ROOT   │      ▲ disk-transfer (T:) = "pendrive"
@@ -52,7 +55,17 @@ Este kit monta um laboratório que reproduz a PKI atual: uma **root offline** e 
  └────────────┘            └─────────────┘
 ```
 
-Nomes e IPs ficam no [`LabConfig.ps1`](LabConfig.ps1) (`Hosts`, `RootHosts`, `CaAliases` e `Apps`). As CAs se chamam "PKILAB Root CA", "PKILAB Issuing CA 01" e "PKILAB Issuing CA 02".
+| Perfil | VMs | vCPUs (tamanhos padrão) | Quando usar |
+|---|---|---|---|
+| **Enxuto** (padrão) | LAB-DC01 + 3 CAs 2016 + 3 CAs 2022 = 7 | 8 | Ensaiar a migração com o mínimo de máquinas |
+| Enxuto `-ComLinux` | + LAB-LNX01 (sonda Linux) | 9 | A produção tem Linux, appliances ou nginx validando CRL |
+| Completo | + LAB-WEB01 (IIS), LAB-CLI01 (sonda Windows), LAB-LNX01 | 13 | Separar servidor web e cliente do DC, como na produção |
+
+O perfil fica em `Perfil` no [`LabConfig.ps1`](LabConfig.ps1) e precisa ser o mesmo no `azure/01-Criar-Lab.ps1 -Perfil`.
+
+**O que o Enxuto perde:** o cliente da sonda é o próprio DC. Ele testa a rede até as CAs, o alias, a CRL, a emissão e o mTLS. Não testa o caminho de uma estação comum: o DC usa o próprio certificado de DC como certificado de cliente e não é membro de *Domain Computers*.
+
+Nomes e IPs ficam no [`LabConfig.ps1`](LabConfig.ps1) (`Hosts`, `RootHosts`, `CaAliases` e `Apps`). No perfil Completo entram também LAB-WEB01 (.20), LAB-CLI01 (.50) e LAB-LNX01 (.60). As CAs se chamam "PKILAB Root CA", "PKILAB Issuing CA 01" e "PKILAB Issuing CA 02".
 
 ### O que o alias resolve e o que não resolve
 | Caminho até a CA | O alias resolve? | O que fazer (e testar no lab) |
@@ -104,7 +117,7 @@ Infraestrutura no Azure: `azure/01-Criar-Lab.ps1 -Fase Base`, ou o passo a passo
 |---|---|---|
 | 1 | LAB-DC01 | `build\01-DC-Promover.ps1` (promove o DC e reinicia) |
 | 2 | LAB-DC01 | `build\02-DC-Configurar.ps1`: CNAMEs `pki`/`app01`/`app02`/`mtls`, usuários, GPO de autoenrollment, encaminhador DNS do Azure |
-| 3 | LAB-WEB01 | `build\03-Ingressar-Dominio.ps1 -Name LAB-WEB01`, depois `build\04-WEB-CDP.ps1` |
+| 3 | Servidor web: LAB-DC01 (Enxuto) ou LAB-WEB01 (Completo) | `build\04-WEB-CDP.ps1`. No Completo, antes: `build\03-Ingressar-Dominio.ps1 -Name LAB-WEB01` |
 | 4 | CA-ROOT (T:) | `azure\guest-Montar-T.ps1`, depois `build\10-ROOT-Instalar.ps1` |
 | 5 | LAB-DC01 (T:) | `build\12-Publicar-Root.ps1` |
 | 6 | CA-SUB01 / 02 | `build\03-Ingressar-Dominio.ps1 -Name CA-SUB01`, depois `build\20-SUB-Instalar.ps1 -CAName 'PKILAB Issuing CA 01'` (Enterprise Admin) |
@@ -113,12 +126,12 @@ Infraestrutura no Azure: `azure/01-Criar-Lab.ps1 -Fase Base`, ou o passo a passo
 | 9 | CA-SUB01 / 02 (T:) | `build\21-SUB-Concluir.ps1` |
 | 10 | LAB-DC01 | `migracao\44-Alias-CA.ps1 -Alias ca01 -Target CA-SUB01` (e `ca02` para CA-SUB02). Os aliases começam apontando para o 2016 |
 | 11 | CA-SUB01 / 02 | Crie o template de autoenrollment (abaixo) e rode `build\30-Popular-CA.ps1 -Count <volume>` |
-| 12 | LAB-WEB01 | `build\31-Consumidores.ps1`: sites app01, app02 e mtls com certificados pedidos **pelo alias** |
-| 13 | LAB-CLI01 / LNX01 | `03-Ingressar-Dominio.ps1 -Name LAB-CLI01` e instale as sondas (USO-REALISTA.md) |
+| 12 | Servidor web | `build\31-Consumidores.ps1`: sites app01, app02 e mtls com certificados pedidos **pelo alias** |
+| 13 | Máquina da sonda: LAB-DC01 (Enxuto) ou LAB-CLI01 (Completo) | Instale a sonda (USO-REALISTA.md). No Completo, antes: `03-Ingressar-Dominio.ps1 -Name LAB-CLI01`. Com LAB-LNX01, instale também a sonda Linux |
 
 **Template de autoenrollment**, no `certtmpl.msc`:
 - Duplique *Workstation Authentication* com o nome **LAB Workstation**.
-- Na aba Segurança, dê a *Domain Computers* as permissões **Enroll** e **Autoenroll**.
+- Na aba Segurança, dê a *Domain Computers* as permissões **Enroll** e **Autoenroll**. No perfil Enxuto, dê as mesmas permissões também a *Domain Controllers*, porque a sonda roda no DC.
 - Publique o template nas duas emissoras: `Add-CATemplate -Name LABWorkstation -Force`.
 - Ele é o certificado de cliente do mTLS. Para simular renovação constante, veja o template "LAB Curta" no USO-REALISTA.md.
 
@@ -151,7 +164,7 @@ Deixe a sonda rodando durante todos os cenários e anote o horário de cada pass
 4. **CA22-SUB01:** `migracao\41-Destino-Restaurar.ps1 -BackupRoot T:\backup-CA-SUB01-<data> -FixEnrollmentObject -PublishToOldLdapContainer`
 5. **LAB-DC01:** `migracao\44-Alias-CA.ps1 -Alias ca01 -Target CA22-SUB01 -CAName 'PKILAB Issuing CA 01'`
 6. **CA22-SUB01:** `migracao\42-Validar.ps1 -BaselinePath ...\docs\info.json -SamplesPath T:\amostras -TestEnrollConfig 'ca01.pkilab.local\PKILAB Issuing CA 01'`
-7. **LAB-CLI01:** `certutil -pulse`. Revogue na CA nova uma amostra **antiga** e confira que a sonda passa a vê-la como revogada (AMOSTRA-REVOGADA).
+7. **Máquina da sonda:** `certutil -pulse`. Revogue na CA nova uma amostra **antiga** e confira que a sonda passa a vê-la como revogada (AMOSTRA-REVOGADA).
 8. Repita para CA-SUB02 → CA22-SUB02 **depois** de observar a primeira por um tempo.
 
 **Variação didática:** rode o passo 4 **sem** `-PublishToOldLdapContainer` e revogue uma amostra antiga. A CRL no LDAP antigo (`CN=CA-SUB01,CN=CDP`) não recebe a revogação, e clientes que leem o LDAP primeiro continuam vendo o certificado como válido. Depois corrija com `43-Publicar-LDAP-Legado.ps1 -OldHostName CA-SUB01`.

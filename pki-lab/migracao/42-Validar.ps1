@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Validacao pos-migracao. Rode na CA migrada e tambem num cliente do dominio (LAB-CLI01).
+    Validacao pos-migracao. Rode na CA migrada e tambem num cliente do dominio (a maquina da sonda).
 .DESCRIPTION
     Na CA (se houver CA neste servidor):
       - servico, ping, validade/algoritmo do certificado da CA, EDITF inseguro

@@ -28,10 +28,12 @@ Mesmo usando o script, leia a seção 2.4 para saber o que ele cria. Nos dois ca
 vnet-pkilab  10.10.0.0/16        DNS da VNet = 10.10.10.10 (LAB-DC01)
 │
 ├─ snet-lab   10.10.10.0/24      NSG nsg-lab (regras padrão)    [NAT Gateway opcional]
-│     LAB-DC01   .10    LAB-WEB01  .20
+│     LAB-DC01   .10    AD, DNS (no Enxuto também IIS e sonda)
 │     CA-SUB01   .31    CA-SUB02   .32                  2016 (origem)
-│     CA22-SUB01 .41    CA22-SUB02 .42    CA22-SUB03 .43  2022 (destino)
-│     LAB-CLI01  .50    LAB-LNX01  .60
+│     CA22-SUB01 .41    CA22-SUB02 .42                  2022 (destino)
+│     CA22-SUB03 .43                                    opcional (estratégia B)
+│     LAB-WEB01  .20    LAB-CLI01  .50                  só no perfil Completo
+│     LAB-LNX01  .60                                    Completo, ou Enxuto com -ComLinux
 │
 ├─ snet-root  10.10.99.0/24      NSG nsg-root (nega tudo; só entra RDP do Bastion)
 │     CA-ROOT    .10 (2016)     CA22-ROOT  .11 (2022)
@@ -48,15 +50,23 @@ vnet-pkilab  10.10.0.0/16        DNS da VNet = 10.10.10.10 (LAB-DC01)
 ### 2.2 Pré-requisitos
 
 1. **Permissão:** papel *Contributor* (ou *Owner*) na assinatura ou no grupo de recursos.
-2. **Cota de vCPU na região.** Cada VM `Standard_B2ms` usa 2 vCPUs:
+2. **Cota de vCPU na região.** Tamanhos padrão do script:
+   - DC: `Standard_B2ms` (2 vCPUs, 8 GB);
+   - cada CA: `Standard_B1ms` (1 vCPU, 2 GB);
+   - LAB-WEB01 e LAB-CLI01: `Standard_B2ms`;
+   - LAB-LNX01: `Standard_B1s` (1 vCPU, 1 GB).
 
-   | Fase | VMs | vCPUs acumulados |
+   | Fase | Enxuto (padrão) | Completo |
    |---|---|---|
-   | Base | 7 | 14 |
-   | + Destino | 3 | 20 |
-   | + B (opcional) | 1 | 22 |
+   | Base | 4 VMs, 5 vCPUs | 7 VMs, 10 vCPUs |
+   | + Destino | 7 VMs, **8 vCPUs** | 10 VMs, **13 vCPUs** |
+   | + B (opcional) | 8 VMs, 9 vCPUs | 11 VMs, 14 vCPUs |
 
-   Confira a cota antes de criar:
+   - `-ComLinux` soma 1 vCPU ao Enxuto.
+   - Com `-VmSizeCa Standard_B2s` (2 vCPUs, 4 GB por CA), o Enxuto vai a 14 vCPUs.
+   - O script confere a cota (total regional e família B) antes de criar e avisa se faltar.
+
+   Para conferir a cota manualmente:
    ```powershell
    az vm list-usage -l brazilsouth -o table | Select-String 'Total Regional vCPUs|Standard BS Family'
    ```
@@ -91,11 +101,13 @@ vnet-pkilab  10.10.0.0/16        DNS da VNet = 10.10.10.10 (LAB-DC01)
 ./01-Criar-Lab.ps1 -ResourceGroup rg-pkilab -Location brazilsouth -Fase Destino  # 2022, quando for ensaiar
 ```
 
-| Fase | VMs |
-|---|---|
-| `Base` | LAB-DC01, LAB-WEB01, CA-ROOT (2016), CA-SUB01 (2016), CA-SUB02 (2016), LAB-CLI01, LAB-LNX01 |
-| `Destino` | CA22-ROOT, CA22-SUB01, CA22-SUB02 |
-| `B` | CA22-SUB03 (estratégia B, opcional) |
+| Fase | Perfil Enxuto (padrão) | Perfil Completo acrescenta |
+|---|---|---|
+| `Base` | LAB-DC01, CA-ROOT (2016), CA-SUB01 (2016), CA-SUB02 (2016) | LAB-WEB01, LAB-CLI01, LAB-LNX01 |
+| `Destino` | CA22-ROOT, CA22-SUB01, CA22-SUB02 | — |
+| `B` | CA22-SUB03 (estratégia B, opcional) | — |
+
+O perfil vem do `Perfil` no `LabConfig.ps1`. Se você passar `-Perfil` diferente do LabConfig, o script avisa: os scripts dentro das VMs usam o LabConfig para saber quem é o servidor web e a máquina da sonda.
 
 - O script pede a senha do administrador local: 12 ou mais caracteres, com três tipos (maiúscula, minúscula, número ou símbolo).
 - Pode rodar de novo sem medo:
@@ -104,7 +116,10 @@ vnet-pkilab  10.10.0.0/16        DNS da VNet = 10.10.10.10 (LAB-DC01)
 
 Parâmetros úteis:
 - `-DcVersion`: use a versão dos DCs de produção.
-- `-VmSize`: padrão `Standard_B2ms`.
+- `-ComLinux`: no Enxuto, cria também a LAB-LNX01 (sonda Linux).
+- `-VmSizeDc`, `-VmSizeCa`, `-VmSize` (web e cliente) e `-VmSizeLinux`: tamanhos por papel.
+  - Com 2 GB (B1ms), o Windows fica lento nas primeiras horas, por causa do Windows Update e da varredura inicial do Defender. Depois fica utilizável.
+  - Se tiver cota, `-VmSizeCa Standard_B2s` deixa as CAs mais confortáveis.
 - `-ShutdownUtc`: horário do desligamento automático diário, em UTC. O padrão `2200` equivale a 19h em Brasília.
 - `-ClientImage win11`: cliente com Windows 11.
 - `-NatGateway`: passo 8.
@@ -235,19 +250,21 @@ az network vnet subnet update -g $rg --vnet-name $vnet -n snet-lab --nat-gateway
 
 Crie o **LAB-DC01 primeiro**.
 
-| VM | Fase | Imagem | Sub-rede | IP |
-|---|---|---|---|---|
-| LAB-DC01 | Base | Windows Server, mesma versão dos DCs de produção | snet-lab | 10.10.10.10 |
-| LAB-WEB01 | Base | Windows Server 2022 | snet-lab | 10.10.10.20 |
-| CA-ROOT | Base | Windows Server 2016 | snet-root | 10.10.99.10 |
-| CA-SUB01 | Base | Windows Server 2016 | snet-lab | 10.10.10.31 |
-| CA-SUB02 | Base | Windows Server 2016 | snet-lab | 10.10.10.32 |
-| LAB-CLI01 | Base | Windows Server 2022 (ou Windows 11) | snet-lab | 10.10.10.50 |
-| LAB-LNX01 | Base | Ubuntu 24.04 LTS | snet-lab | 10.10.10.60 |
-| CA22-ROOT | Destino | Windows Server 2022 | snet-root | 10.10.99.11 |
-| CA22-SUB01 | Destino | Windows Server 2022 | snet-lab | 10.10.10.41 |
-| CA22-SUB02 | Destino | Windows Server 2022 | snet-lab | 10.10.10.42 |
-| CA22-SUB03 | B | Windows Server 2022 | snet-lab | 10.10.10.43 |
+| VM | Fase | Perfil | Imagem | Tamanho | Sub-rede | IP |
+|---|---|---|---|---|---|---|
+| LAB-DC01 | Base | Todos | Windows Server, mesma versão dos DCs de produção | B2ms | snet-lab | 10.10.10.10 |
+| CA-ROOT | Base | Todos | Windows Server 2016 | B1ms | snet-root | 10.10.99.10 |
+| CA-SUB01 | Base | Todos | Windows Server 2016 | B1ms | snet-lab | 10.10.10.31 |
+| CA-SUB02 | Base | Todos | Windows Server 2016 | B1ms | snet-lab | 10.10.10.32 |
+| CA22-ROOT | Destino | Todos | Windows Server 2022 | B1ms | snet-root | 10.10.99.11 |
+| CA22-SUB01 | Destino | Todos | Windows Server 2022 | B1ms | snet-lab | 10.10.10.41 |
+| CA22-SUB02 | Destino | Todos | Windows Server 2022 | B1ms | snet-lab | 10.10.10.42 |
+| CA22-SUB03 | B | Opcional | Windows Server 2022 | B1ms | snet-lab | 10.10.10.43 |
+| LAB-WEB01 | Base | Completo | Windows Server 2022 | B2ms | snet-lab | 10.10.10.20 |
+| LAB-CLI01 | Base | Completo | Windows Server 2022 (ou Windows 11) | B2ms | snet-lab | 10.10.10.50 |
+| LAB-LNX01 | Base | Completo, ou Enxuto com `-ComLinux` | Ubuntu 24.04 LTS | B1s | snet-lab | 10.10.10.60 |
+
+Os tamanhos são sempre `Standard_<tamanho>`, por exemplo `Standard_B1ms`.
 
 URNs das imagens:
 
@@ -266,7 +283,7 @@ $senha = Read-Host 'Senha do administrador local (12+ caracteres)' -AsSecureStri
 $plain = [Net.NetworkCredential]::new('', $senha).Password
 
 az vm create -g $rg -n CA-SUB01 -l $loc `
-    --image MicrosoftWindowsServer:WindowsServer:2016-datacenter-gensecond:latest --size Standard_B2ms `
+    --image MicrosoftWindowsServer:WindowsServer:2016-datacenter-gensecond:latest --size Standard_B1ms `
     --vnet-name $vnet --subnet snet-lab --private-ip-address 10.10.10.31 `
     --public-ip-address '' --nsg '' `
     --admin-username labadmin --admin-password $plain `
@@ -332,7 +349,7 @@ Para confirmar o isolamento da root:
 | LAB-DC01 | `Test-NetConnection 10.10.99.10 -Port 3389` | `TcpTestSucceeded : False`: nem o DC alcança a root |
 | CA-ROOT | `Test-NetConnection 10.10.10.10 -Port 389` | `False`: a root não alcança o AD |
 | CA-ROOT | `Resolve-DnsName www.microsoft.com` | Erro: sem DNS e sem internet |
-| LAB-CLI01 | `Test-NetConnection 10.10.10.10 -Port 389` | `True`: a sub-rede do lab funciona normalmente |
+| LAB-DC01 | `Test-NetConnection 10.10.10.31 -Port 135` | `True`: a sub-rede do lab funciona normalmente (RPC da CA-SUB01) |
 
 Se a root alcançar qualquer coisa:
 - confira se o `nsg-root` está associado à `snet-root`;
@@ -342,11 +359,12 @@ Se a root alcançar qualquer coisa:
 1. Crie a infraestrutura da fase Base (seção 2) e confira (seção 2.5).
 2. **Envie o kit** para as VMs Windows, sem precisar de rede nem internet nelas:
    ```powershell
-   ./04-Enviar-Kit.ps1 -ResourceGroup rg-pkilab -Vm LAB-DC01, LAB-WEB01, CA-ROOT, CA-SUB01, CA-SUB02, LAB-CLI01
+   ./04-Enviar-Kit.ps1 -ResourceGroup rg-pkilab -Vm LAB-DC01, CA-ROOT, CA-SUB01, CA-SUB02
    ```
+   - No perfil Completo, inclua LAB-WEB01 e LAB-CLI01. O `01-Criar-Lab.ps1` mostra no final a lista das VMs Windows.
    - O script usa `az vm run-command`, que funciona até na root isolada porque passa pelo plano de controle do Azure.
    - Isso vale **só para os scripts**. Os artefatos da PKI (req, crt, crl, backups) passam pelo `disk-transfer`, como na produção.
-   - Para a LAB-LNX01: `az vm run-command invoke --command-id RunShellScript` ou copie e cole o `sonda-linux.sh` pelo Bastion.
+   - Para a LAB-LNX01, se existir: `az vm run-command invoke --command-id RunShellScript` ou copie e cole o `sonda-linux.sh` pelo Bastion.
 3. Conecte no **LAB-DC01** pelo Bastion e rode os scripts 01 e 02 (README, seção 5).
    - O script 02 cria o encaminhador DNS 168.63.129.16, para o DC resolver nomes do Azure.
    - **Reinicie as demais VMs** depois que o DC estiver no ar, para pegarem o DNS da VNet.
@@ -368,7 +386,9 @@ Se a root alcançar qualquer coisa:
 
 ## 4. Custos
 - Deixe tudo **desalocado** quando não estiver usando. O auto-shutdown diário ajuda, e depois disso você paga só os discos e os snapshots.
-- Cerca de 10 VMs B2ms ligadas custam alguns dólares por hora (varia por região). Os snapshots incrementais cobram só a diferença.
+- O perfil Enxuto com as 7 VMs ligadas (1 B2ms e 6 B1ms, Windows) costuma ficar abaixo de 1 dólar por hora. O valor varia por região: confira na calculadora de preços da Azure.
+- Os discos de SO (SSD Standard, 127 GB cada) cobram mesmo com as VMs desalocadas.
+- Os snapshots incrementais cobram só a diferença.
 - O Bastion Basic e o NAT Gateway cobram por hora mesmo sem uso. Apague-os quando não precisar: `az network bastion delete` e `az network nat gateway delete`.
 - Para destruir o lab inteiro: `az group delete -n rg-pkilab`.
 

@@ -15,6 +15,12 @@ $Lab = [ordered]@{
     # 'OnPrem': os scripts fixam IP/DNS dentro da VM (Hyper-V, VMware, Proxmox).
     Platform      = 'Azure'
 
+    # 'Enxuto'  : 7 VMs = LAB-DC01 + as 3 CAs de hoje (2016) + as 3 novas (2022).
+    #             O LAB-DC01 acumula AD/DNS, IIS (CDP/AIA e sites de teste) e a sonda Windows.
+    # 'Completo': acrescenta LAB-WEB01 (IIS), LAB-CLI01 (sonda Windows) e LAB-LNX01 (sonda Linux).
+    # Use o mesmo valor aqui e no azure\01-Criar-Lab.ps1 -Perfil.
+    Perfil        = 'Enxuto'
+
     DomainFqdn    = 'pkilab.local'
     DomainNetbios = 'PKILAB'
     ForestMode    = 'WinThreshold'      # 2016. Use o mesmo nivel funcional da producao.
@@ -27,7 +33,7 @@ $Lab = [ordered]@{
 
     # Publicacao HTTP de CDP/AIA:  http://pki.pkilab.local/CertEnroll/...
     PkiAlias      = 'pki'
-    WebServer     = 'LAB-WEB01'
+    WebServer     = 'LAB-WEB01'        # no perfil Enxuto vira LAB-DC01 (ver logo abaixo do bloco)
     WebFolder     = 'C:\PKI\CertEnroll'
     WebShare      = 'PKI'
 
@@ -35,14 +41,14 @@ $Lab = [ordered]@{
     # Desenho: servidores 2022 com HOSTNAME NOVO; so o NOME DA CA e mantido.
     Hosts = [ordered]@{
         'LAB-DC01'   = '10.10.10.10'
-        'LAB-WEB01'  = '10.10.10.20'   # IIS: CDP/AIA + aplicacoes consumidoras (app01, app02, mtls)
+        'LAB-WEB01'  = '10.10.10.20'   # so no perfil Completo: IIS (CDP/AIA + app01, app02, mtls)
         'CA-SUB01'   = '10.10.10.31'   # emissora 01 - 2016 (origem)
         'CA-SUB02'   = '10.10.10.32'   # emissora 02 - 2016 (origem)
         'CA22-SUB01' = '10.10.10.41'   # emissora 01 - 2022 (destino, hostname novo)
         'CA22-SUB02' = '10.10.10.42'   # emissora 02 - 2022 (destino, hostname novo)
         'CA22-SUB03' = '10.10.10.43'   # opcional: estrategia B (emissora nova sob a mesma root)
-        'LAB-CLI01'  = '10.10.10.50'   # cliente Windows (sonda, autoenrollment, mTLS)
-        'LAB-LNX01'  = '10.10.10.60'   # cliente Linux (sonda OpenSSL/curl)
+        'LAB-CLI01'  = '10.10.10.50'   # so no perfil Completo: cliente Windows (sonda, autoenrollment, mTLS)
+        'LAB-LNX01'  = '10.10.10.60'   # Completo, ou Enxuto com -ComLinux: cliente Linux (sonda OpenSSL/curl)
     }
     RootHosts = [ordered]@{            # sub-rede isolada (NSG nega tudo), acesso so via Bastion
         'CA-ROOT'    = '10.10.99.10'   # root - 2016 (origem)
@@ -56,7 +62,7 @@ $Lab = [ordered]@{
         'ca02' = @{ CAName = 'PKILAB Issuing CA 02'; Target = 'CA-SUB02' }
     }
 
-    # Aplicacoes consumidoras publicadas no LAB-WEB01 (31-Consumidores.ps1) e testadas pela sonda.
+    # Aplicacoes consumidoras publicadas no servidor web (31-Consumidores.ps1) e testadas pela sonda.
     #   Alias = qual emissora emite o certificado do site;  ClientCert = exige certificado de cliente (mTLS)
     Apps = [ordered]@{
         'app01' = @{ Alias = 'ca01'; ClientCert = $false }
@@ -112,6 +118,14 @@ $Lab = [ordered]@{
             '2:http://{PKI}/CertEnroll/%1_%3%4.crt'
         )
     }
+}
+
+# Perfil Enxuto: o DC tambem e o servidor web (CDP/AIA, sites de teste) e o cliente da sonda.
+if ($Lab.Perfil -eq 'Enxuto') {
+    $Lab.WebServer = 'LAB-DC01'
+    $Lab.ProbeHost = 'LAB-DC01'
+} else {
+    $Lab.ProbeHost = 'LAB-CLI01'
 }
 
 # ----------------------------------------------------------------------------

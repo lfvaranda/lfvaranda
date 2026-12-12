@@ -19,10 +19,10 @@ Use os dois para preencher a tabela abaixo. Cada linha de uso real precisa de um
 
 | Uso típico na produção (template) | Consumidor no lab | Teste na sonda | Por que quebra numa migração |
 |---|---|---|---|
-| Sites e APIs internas com TLS (*Web Server*) | `app01`, `app02` no LAB-WEB01 (`31-Consumidores.ps1`) | `HTTPS` (Windows, revogação estrita) | CRL vencida ou inacessível; cadeia/AIA |
+| Sites e APIs internas com TLS (*Web Server*) | `app01`, `app02` no servidor web (`31-Consumidores.ps1`) | `HTTPS` (Windows, revogação estrita) | CRL vencida ou inacessível; cadeia/AIA |
 | Autenticação de máquina: Wi-Fi/VPN 802.1X, mTLS, NPS (*Computer / Workstation Authentication*) | Site `mtls`. O http.sys checa a revogação do certificado do cliente, como o NPS faz no EAP-TLS | `mTLS` + `AUTOENROLL` | O **servidor** precisa baixar a CRL da emissora para aceitar o cliente |
 | Controladores de domínio: LDAPS, PKINIT, logon com smart card (*Kerberos Authentication*) | Certificado de DC por autoenrollment | `LDAPS` | Renovação do certificado do DC; revogação |
-| Aplicações Linux, Java e appliances | LAB-LNX01 (`sonda-linux.sh`) | `HTTPS-LNX`, `HTTPS-CRL` | Cadeia incompleta; apps com CRL explícita (nginx `ssl_crl`, FreeRADIUS) |
+| Aplicações Linux, Java e appliances | LAB-LNX01 (`sonda-linux.sh`; no perfil Enxuto, crie com `-ComLinux`) | `HTTPS-LNX`, `HTTPS-CRL` | Cadeia incompleta; apps com CRL explícita (nginx `ssl_crl`, FreeRADIUS) |
 | Integrações que pedem certificado por config string: NDES/SCEP, Intune Connector, SCCM, scripts | Pedido pelo **alias** (`ca01\PKILAB Issuing CA 01`) | `EMISSAO`, `CA-PING-ALIAS`, `DNS-ALIAS` | Alias sem SPN, DNS com cache, firewall para o IP novo |
 | Autoenrollment de usuários e computadores | Template "LAB Workstation" (e "LAB Curta", abaixo) | `AUTOENROLL`, `CA-PING-AD` | Objeto em *Enrollment Services* apontando para o host antigo |
 | Assinatura de código ou documentos (*Code Signing*) | Script assinado (opcional) | `ASSINATURA` | Validação com revogação |
@@ -33,7 +33,7 @@ Use os dois para preencher a tabela abaixo. Cada linha de uso real precisa de um
 | Uso | Contorno |
 |---|---|
 | VPN (RRAS não é suportado em VMs do Azure) | O site `mtls` faz o papel de "servidor que valida certificado de cliente" |
-| 802.1X físico | Opcional: NPS no LAB-WEB01 com certificado da emissora, testado da LAB-LNX01 com `eapol_test` (pacote `wpasupplicant`) em EAP-TLS |
+| 802.1X físico | Opcional: NPS no servidor web com certificado da emissora, testado da LAB-LNX01 com `eapol_test` (pacote `wpasupplicant`) em EAP-TLS |
 | Intune/SCEP | Precisa de tenant. Simule o conector com um pedido via alias usando uma conta de serviço |
 | Smart card | O cartão virtual (TPM) exige VM *Trusted Launch*. O kit cria VMs *Standard* para facilitar os checkpoints |
 
@@ -41,14 +41,14 @@ Use os dois para preencher a tabela abaixo. Cada linha de uso real precisa de um
 
 ## 2. Instalar a sonda
 
-**Windows (LAB-CLI01).** Se possível, instale também numa VM "servidor de aplicação".
+**Windows:** no LAB-DC01 (perfil Enxuto) ou no LAB-CLI01 (Completo). Se tiver cota, uma segunda sonda numa VM separada do DC mostra o ponto de vista de uma estação comum.
 ```powershell
 C:\pki-lab\monitor\50-Sonda.ps1 -Install -SamplesPath T:\amostras    # copia amostras e cria a tarefa (SYSTEM, 1/min)
 C:\pki-lab\monitor\50-Sonda.ps1 -Once                                # um ciclo na tela, para conferir
 ```
 Os resultados ficam em `C:\PKI-Sonda\sonda-<host>-<data>.csv`.
 
-**Linux (LAB-LNX01).**
+**Linux (LAB-LNX01, se existir).**
 ```bash
 sudo ./sonda-linux.sh --install     # confia SÓ na root do lab e agenda 1/min no cron
 ./sonda-linux.sh                    # um ciclo na tela
@@ -122,4 +122,4 @@ O `janelas.csv` vira a evidência do ensaio: "a emissão ficou indisponível das
 | **F5 – Alias sem SPN** | Com NTLM liberado, nada muda (fallback). Com NTLM restrito, `CA-PING-ALIAS` e `EMISSAO` falham e `CA-PING-AD` continua OK |
 | **F6 – Objeto de enrollment não atualizado** | O inverso: o alias funciona e `CA-PING-AD` e o autoenrollment falham |
 | **Sem `-PublishToOldLdapContainer`** | `AMOSTRA-VALIDA` vira WARN (LDAP antigo), e uma revogação feita na CA nova **não aparece** para quem lê a CRL pelo LDAP |
-| **Reiniciar o LAB-WEB01 no meio da janela** | O http.sys perde o cache e precisa baixar a CRL de novo: o mTLS mostra se a folga era suficiente |
+| **Reiniciar o servidor web no meio da janela** (no Enxuto, o LAB-DC01) | O http.sys perde o cache e precisa baixar a CRL de novo: o mTLS mostra se a folga era suficiente |

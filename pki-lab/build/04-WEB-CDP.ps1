@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    LAB-WEB01: IIS publicando CDP/AIA em http://pki.<dominio>/CertEnroll e compartilhamento
+    Servidor web do lab (LAB-DC01 no perfil Enxuto, LAB-WEB01 no Completo): IIS publicando CDP/AIA em http://pki.<dominio>/CertEnroll e compartilhamento
     para as emissoras publicarem as CRLs automaticamente.
 #>
 #Requires -RunAsAdministrator

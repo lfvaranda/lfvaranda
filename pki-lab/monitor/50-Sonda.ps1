@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    Sonda continua de USO de certificados. Roda no cliente (LAB-CLI01) antes, durante e depois
-    da migracao e grava uma linha CSV por teste - o relatorio (52) mostra quando e quanto cada
+    Sonda continua de USO de certificados. Roda no cliente do lab ($Lab.ProbeHost: LAB-DC01 no
+    perfil Enxuto, LAB-CLI01 no Completo) antes, durante e depois da migracao e grava uma linha CSV por teste - o relatorio (52) mostra quando e quanto cada
     servico ficou indisponivel.
 .DESCRIPTION
     Testes por ciclo (padrao: 1 ciclo por minuto, via tarefa agendada como SYSTEM):

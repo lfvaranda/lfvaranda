@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    LAB-WEB01: publica as aplicacoes que CONSOMEM certificados da PKI, para a sonda medir o
-    impacto real da migracao:
+    Servidor web do lab (LAB-DC01 no perfil Enxuto, LAB-WEB01 no Completo): publica as
+    aplicacoes que CONSOMEM certificados da PKI, para a sonda medir o impacto real da migracao:
       - app01 / app02 : HTTPS com certificado emitido pela emissora 01 / 02
       - mtls          : HTTPS exigindo certificado de CLIENTE (o http.sys checa a revogacao dele)
 .DESCRIPTION
@@ -33,22 +33,27 @@ function Get-CaConfigForAlias([string]$Alias) {
     $viaHost
 }
 
-# SOMENTE LAB: a sonda roda como SYSTEM no cliente e pede certificados WebServer pelo alias
-# para medir disponibilidade de emissao. Concede Enroll a Domain Computers no template WebServer.
-Write-Step 'Lab: Enroll para Domain Computers no template WebServer (usado pela sonda)'
+# SOMENTE LAB: a sonda roda como SYSTEM e pede certificados WebServer pelo alias para medir a
+# disponibilidade de emissao. Concede Enroll no template WebServer a Domain Computers (515) e a
+# Domain Controllers (516): no perfil Enxuto a sonda roda no LAB-DC01, que nao e Domain Computers.
+Write-Step 'Lab: Enroll para Domain Computers e Domain Controllers no template WebServer (usado pela sonda)'
 $cfgNC = ([ADSI]'LDAP://RootDSE').configurationNamingContext
 $tpl = [ADSI]"LDAP://CN=WebServer,CN=Certificate Templates,CN=Public Key Services,CN=Services,$cfgNC"
-$domainComputers = New-Object Security.Principal.SecurityIdentifier((Get-LabDomainGroupSid 515))
 $enrollRight = [guid]'0e10c968-78fb-11d2-90d4-00c04f79dc55'   # extended right Certificate-Enrollment
-$already = $tpl.psbase.ObjectSecurity.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) |
-    Where-Object { $_.IdentityReference -eq $domainComputers -and $_.ObjectType -eq $enrollRight }
-if (-not $already) {
-    $rule = New-Object System.DirectoryServices.ActiveDirectoryAccessRule($domainComputers,
-        [System.DirectoryServices.ActiveDirectoryRights]::ExtendedRight,
-        [System.Security.AccessControl.AccessControlType]::Allow, $enrollRight)
-    $tpl.psbase.ObjectSecurity.AddAccessRule($rule)
-    $tpl.psbase.CommitChanges()
+$changed = $false
+foreach ($rid in 515, 516) {
+    $group = New-Object Security.Principal.SecurityIdentifier((Get-LabDomainGroupSid $rid))
+    $already = $tpl.psbase.ObjectSecurity.GetAccessRules($true, $false, [Security.Principal.SecurityIdentifier]) |
+        Where-Object { $_.IdentityReference -eq $group -and $_.ObjectType -eq $enrollRight }
+    if (-not $already) {
+        $rule = New-Object System.DirectoryServices.ActiveDirectoryAccessRule($group,
+            [System.DirectoryServices.ActiveDirectoryRights]::ExtendedRight,
+            [System.Security.AccessControl.AccessControlType]::Allow, $enrollRight)
+        $tpl.psbase.ObjectSecurity.AddAccessRule($rule)
+        $changed = $true
+    }
 }
+if ($changed) { $tpl.psbase.CommitChanges() }
 Write-Ok 'Permissao aplicada (nao faca isso em producao).'
 
 $summary = @()
@@ -122,4 +127,4 @@ CertificateTemplate = WebServer
 Get-ChildItem Cert:\LocalMachine\REQUEST -ErrorAction SilentlyContinue | Remove-Item -DeleteKey -ErrorAction SilentlyContinue
 Write-Host ''
 $summary | Format-Table -AutoSize
-Write-Host 'Proximo: no LAB-CLI01, instale a sonda (monitor\50-Sonda.ps1 -Install).' -ForegroundColor Cyan
+Write-Host "Proximo: no $($Lab.ProbeHost), instale a sonda (monitor\50-Sonda.ps1 -Install)." -ForegroundColor Cyan

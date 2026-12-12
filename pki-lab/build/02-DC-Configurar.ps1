@@ -15,7 +15,7 @@ if (-not (Get-DnsServerResourceRecord -ZoneName $Lab.DomainFqdn -Name $Lab.PkiAl
 }
 Write-Ok 'Alias DNS criado.'
 
-Write-Step 'CNAMEs das aplicacoes consumidoras (todas no LAB-WEB01)'
+Write-Step "CNAMEs das aplicacoes consumidoras (todas no $($Lab.WebServer))"
 foreach ($app in $Lab.Apps.Keys) {
     if (-not (Get-DnsServerResourceRecord -ZoneName $Lab.DomainFqdn -Name $app -ErrorAction SilentlyContinue)) {
         Add-DnsServerResourceRecordCName -ZoneName $Lab.DomainFqdn -Name $app -HostNameAlias (Get-LabWebFqdn)

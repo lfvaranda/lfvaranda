@@ -6,7 +6,7 @@
     Compacta o kit, envia em partes base64 e extrai na VM. Use para levar/atualizar os scripts.
     Para os ARTEFATOS da PKI (req, crt, crl, backup da CA) use o disk-transfer, como na producao.
 .EXAMPLE
-    ./04-Enviar-Kit.ps1 -ResourceGroup rg-pkilab -Vm LAB-DC01, LAB-WEB01, CA-SUB01, CA-SUB02, CA-ROOT, LAB-CLI01
+    ./04-Enviar-Kit.ps1 -ResourceGroup rg-pkilab -Vm LAB-DC01, CA-ROOT, CA-SUB01, CA-SUB02
 #>
 #Requires -Version 7.3
 param(
